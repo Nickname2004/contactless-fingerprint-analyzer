@@ -51,10 +51,13 @@ class FingerprintGUI:
         self._selected_id: int | None = None
         self._selected_person_name: str | None = None
         self._photo_refs: list[tk.PhotoImage] = []
+        self._last_search_note: str = "No ID search run yet."
+        self._traversal_mode: str = "inorder"
 
         self._build_ui()
         self._load_or_seed_records()
         self._refresh_list(self.id_bst.inorder_ids())
+        self._update_bst_inspector()
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
 
     def _build_ui(self) -> None:
@@ -124,6 +127,53 @@ class FingerprintGUI:
         clean_box.pack(side=tk.LEFT)
         self.clean_canvas = ttk.Label(clean_box)
         self.clean_canvas.pack()
+
+        bst_frame = ttk.LabelFrame(self.root, text="BST Inspector", padding=(10, 6))
+        bst_frame.pack(fill=tk.X, padx=10, pady=(0, 10))
+
+        bst_controls = ttk.Frame(bst_frame)
+        bst_controls.pack(fill=tk.X)
+
+        ttk.Label(bst_controls, text="Traversal:").pack(side=tk.LEFT, padx=(0, 6))
+        ttk.Button(
+            bst_controls, text="In-Order", command=lambda: self._set_traversal("inorder")
+        ).pack(side=tk.LEFT, padx=(0, 4))
+        ttk.Button(
+            bst_controls, text="Pre-Order", command=lambda: self._set_traversal("preorder")
+        ).pack(side=tk.LEFT, padx=(0, 4))
+        ttk.Button(
+            bst_controls, text="Post-Order", command=lambda: self._set_traversal("postorder")
+        ).pack(side=tk.LEFT, padx=(0, 12))
+
+        self.bst_stats_label = ttk.Label(bst_controls, text="")
+        self.bst_stats_label.pack(side=tk.LEFT)
+
+        self.bst_detail_label = ttk.Label(bst_frame, text="", justify=tk.LEFT)
+        self.bst_detail_label.pack(anchor=tk.W, pady=(4, 0))
+
+    def _set_traversal(self, mode: str) -> None:
+        self._traversal_mode = mode
+        self._update_bst_inspector()
+
+    def _update_bst_inspector(self) -> None:
+        count = len(self.records_by_id)
+        height = self.id_bst.height()
+        unique_people = len({normalize_name(e.person_name) for e in self.records_by_id.values()})
+
+        if self._traversal_mode == "preorder":
+            seq = self.id_bst.preorder_ids()
+            label = "Pre-Order IDs"
+        elif self._traversal_mode == "postorder":
+            seq = self.id_bst.postorder_ids()
+            label = "Post-Order IDs"
+        else:
+            seq = self.id_bst.inorder_ids()
+            label = "In-Order IDs"
+
+        self.bst_stats_label.config(
+            text=f"Samples: {count}   |   People: {unique_people}   |   BST Height: {height}"
+        )
+        self.bst_detail_label.config(text=f"{label}: {seq}")
 
     def _add_record(
         self, person_name: str, finger_label: str, image_path: str, persist: bool = True
@@ -385,9 +435,17 @@ class FingerprintGUI:
             messagebox.showwarning("Invalid ID", "Please enter a positive whole number ID (e.g., 1, 2, 3).")
             return
         target_id = int(raw)
-        if self.id_bst.search(target_id) and target_id in self.records_by_id:
+        found, path = self.id_bst.search_path(target_id)
+        path_str = " -> ".join(f"#{n}" for n in path) if path else "(empty tree)"
+        steps = len(path)
+
+        if found and target_id in self.records_by_id:
+            self._last_search_note = f"Found #{target_id} via path [{path_str}] ({steps} comparison(s))"
+            self._update_bst_inspector()
             self._refresh_list([target_id])
         else:
+            self._last_search_note = f"#{target_id} not found after path [{path_str}] ({steps} comparison(s))"
+            self._update_bst_inspector()
             self._refresh_list([])
 
     def search_by_name(self) -> None:

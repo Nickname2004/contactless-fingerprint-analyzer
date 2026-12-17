@@ -33,7 +33,7 @@ class BSTNode:
 
 
 class IdBST:
-    """Binary Search Tree indexing sequential integer fingerprint IDs."""
+    """Binary search tree used to demonstrate ordered ID lookup and traversal."""
 
     def __init__(self) -> None:
         self.root: BSTNode | None = None
@@ -50,25 +50,52 @@ class IdBST:
             node.right = self._insert_rec(node.right, finger_id)
         return node
 
-    def search(self, finger_id: int) -> bool:
-        curr = self.root
-        while curr is not None:
-            if finger_id == curr.finger_id:
-                return True
-            curr = curr.left if finger_id < curr.finger_id else curr.right
-        return False
+    def search_path(self, finger_id: int) -> tuple[bool, list[int]]:
+        path: list[int] = []
+        current = self.root
+        while current is not None:
+            path.append(current.finger_id)
+            if finger_id == current.finger_id:
+                return True, path
+            current = current.left if finger_id < current.finger_id else current.right
+        return False, path
 
     def inorder_ids(self) -> list[int]:
-        ordered: list[int] = []
-        self._inorder_rec(self.root, ordered)
-        return ordered
+        return self._traverse("inorder")
 
-    def _inorder_rec(self, node: BSTNode | None, ordered: list[int]) -> None:
-        if node is None:
-            return
-        self._inorder_rec(node.left, ordered)
-        ordered.append(node.finger_id)
-        self._inorder_rec(node.right, ordered)
+    def preorder_ids(self) -> list[int]:
+        return self._traverse("preorder")
+
+    def postorder_ids(self) -> list[int]:
+        return self._traverse("postorder")
+
+    def _traverse(self, order: str) -> list[int]:
+        result: list[int] = []
+
+        def visit(node: BSTNode | None) -> None:
+            if node is None:
+                return
+            if order == "preorder":
+                result.append(node.finger_id)
+            visit(node.left)
+            if order == "inorder":
+                result.append(node.finger_id)
+            visit(node.right)
+            if order == "postorder":
+                result.append(node.finger_id)
+
+        visit(self.root)
+        return result
+
+    def height(self) -> int:
+        def measure(node: BSTNode | None) -> int:
+            if node is None:
+                return 0
+            return 1 + max(measure(node.left), measure(node.right))
+
+        return measure(self.root)
+
+
 def normalize_name(name: str) -> str:
     """Return a comparison form while preserving display spelling elsewhere."""
     return " ".join(name.strip().split()).casefold()
