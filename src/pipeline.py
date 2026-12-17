@@ -19,6 +19,7 @@ class PipelineConfig:
 
 @dataclass
 class ProcessedFingerprint:
+    steps: list[tuple[str, np.ndarray]]
     gray: np.ndarray
     enhanced: np.ndarray
     roi_box: tuple[int, int, int, int]
@@ -31,10 +32,11 @@ def process_fingerprint(
     image_path: str, config: PipelineConfig | None = None
 ) -> ProcessedFingerprint:
     cfg = config or PipelineConfig()
-    img = cv2.imread(image_path)
-    if img is None:
+    original = cv2.imread(image_path, cv2.IMREAD_COLOR)
+    if original is None:
         raise ValueError(f"Could not load image from: {image_path}")
 
+    img = original.copy()
     h, w = img.shape[:2]
     if w > cfg.max_width:
         scale = cfg.max_width / w
@@ -71,7 +73,20 @@ def process_fingerprint(
     cleaned_bin = cv2.morphologyEx(ridge_binary, cv2.MORPH_OPEN, kernel)
     ridge_ratio = float(np.count_nonzero(cleaned_bin)) / float(cleaned_bin.size)
 
+    steps = [
+        ("Original Photo", original),
+        ("Resized Photo", img),
+        ("Grayscale", gray),
+        ("Contrast Enhanced", enhanced),
+        ("ROI Location", _draw_roi_box(enhanced, x1, y1, x2, y2)),
+        ("Cropped ROI", roi_gray),
+        ("Gaussian Blur", blurred),
+        ("Adaptive Threshold", ridge_binary),
+        ("Cleaned Ridge Map", cleaned_bin),
+    ]
+
     return ProcessedFingerprint(
+        steps=steps,
         gray=gray,
         enhanced=enhanced,
         roi_box=(x1, y1, x2, y2),
@@ -79,3 +94,12 @@ def process_fingerprint(
         cleaned_bin=cleaned_bin,
         ridge_ratio=ridge_ratio,
     )
+
+
+def _draw_roi_box(
+    enhanced: np.ndarray, x1: int, y1: int, x2: int, y2: int
+) -> np.ndarray:
+    """Return an enhanced image with the selected region outlined."""
+    preview = cv2.cvtColor(enhanced, cv2.COLOR_GRAY2BGR)
+    cv2.rectangle(preview, (x1, y1), (x2 - 1, y2 - 1), (0, 255, 0), 2)
+    return preview

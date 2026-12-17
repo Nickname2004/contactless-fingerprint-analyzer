@@ -1,107 +1,59 @@
-### Short GitHub Repository Description
-
-Contactless fingerprint image-processing pipeline and desktop GUI built with Python, OpenCV, and Tkinter—featuring CLAHE ridge enhancement, ROI extraction, adaptive thresholding, and Binary Search Tree (BST) + hash-map indexing for fast ID and name lookup.
-
----
-
-### `README.md` (Copy & Paste)
-
-```markdown
 # Contactless Fingerprint Analyzer
 
-A modular Python desktop application that enhances contactless smartphone fingerprint photos, extracts clean ridge maps, and indexes fingerprint records using classic data structures (**Binary Search Tree** and **Hash Map**) for fast ID and name lookup.
+A small desktop project for learning image processing, Python data structures, and record management. It processes contactless fingerprint photos and saves a person's samples on the local computer.
 
-## Features
-- **Contactless Image Processing Pipeline (`src/pipeline.py`)**
-  - Automatic image resizing and grayscale conversion
-  - Local contrast enhancement using **CLAHE** to bring out ridge details under uneven phone lighting
-  - Centered **Region of Interest (ROI)** cropping around the fingertip pad
-  - Gaussian smoothing, **adaptive thresholding**, and morphological cleanup (`MORPH_OPEN`) to isolate ridge lines and compute ridge density ratios
-- **Data Structures & Indexing (`src/data_structures.py`)**
-  - **Binary Search Tree (`IdBST`):** Stores sequential integer fingerprint IDs (`1, 2, 3...`) for ordered traversal (`inorder_ids`) and `O(log n)` average ID lookup
-  - **Hash Map (`dict[int, FingerprintEntry]`):** Provides `O(1)` average direct record retrieval by ID
-- **Interactive Desktop GUI (`src/gui.py`)**
-  - Search records by **ordered ID** or **person name** (case-insensitive substring match)
-  - Add new fingerprint photos through a dialog that runs the full pipeline automatically
-  - Side-by-side visual inspection of the **Enhanced ROI** and **Cleaned Ridge Map**
+## What it does
 
-## Project Architecture
+- Reads an image, converts it to grayscale, and improves local contrast with CLAHE.
+- Crops a fixed region of interest (ROI), then uses adaptive thresholding and morphological cleanup to create a ridge preview.
+- Lets you add, view, search, and delete records in a Tkinter window.
+- Groups every person's fingerprint samples together in the record list.
+- Shows each saved processing stage for a selected sample, from the original photo through the cleaned ridge map.
+- Allows 1 to 10 fingerprint samples per person. Deleting a person's final sample is blocked; use **Delete Person** to remove the person and all samples.
+- Rejects re-enrolling the exact same image file, based on its SHA-256 file hash.
+- Saves record details in `data/records.json` and processed images for each stage in `data/records/`.
+
+The duplicate check detects identical file contents. It does not recognize the same finger in two different photos; that requires a real fingerprint matching algorithm and careful evaluation. The ridge ratio is a simple image statistic, not an identity or match score.
+
+## Requirements
+
+- Python 3.10 or newer
+- The dependencies listed in `requirements.txt`
+
+## Setup
+
+From the project folder, create and activate a virtual environment, then install the dependencies:
+
+```powershell
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+Run the app from the project folder:
+
+```powershell
+python app.py
+```
+
+The app stores records locally in the project's `data` folder. Keep a backup of that folder if the records matter; this beginner version does not encrypt biometric images or metadata.
+
+## Project layout
 
 ```text
-fingerprint_analyzer/
-├── data/
-│   ├── raw/                  # Input fingerprint photos
-│   └── outputs/              # Intermediate and comparison images
-├── scripts/                  # Step-by-step prototype scripts
-├── src/
-│   ├── __init__.py
-│   ├── data_structures.py    # FingerprintEntry dataclass & IdBST implementation
-│   ├── gui.py                # Tkinter GUI for search, inspection, and enrollment
-│   └── pipeline.py           # OpenCV preprocessing, ROI cropping & ridge extraction
-├── app.py                    # Main application entry point
-├── requirements.txt          # Python dependencies
-└── README.md
-
+app.py                    Application entry point
+src/
+  data_structures.py      Record model, validation helpers, ID tree, and JSON/image storage
+  gui.py                  Tkinter screens and user interactions
+  pipeline.py             OpenCV image-processing pipeline
+data/
+  raw/                    Example source image
+  records.json            Saved record metadata
+  records/                Saved processed previews
+  outputs/                Example pipeline outputs
+requirements.txt          Python dependencies
 ```
 
-## Getting Started
+## Notes on the ID tree
 
-### Prerequisites
-
-* Python 3.10+
-
-### Installation
-
-1. Clone the repository:
-```bash
-git clone [https://github.com/](https://github.com/)<your-username>/fingerprint_analyzer.git
-cd fingerprint_analyzer
-
-```
-
-
-2. Create and activate a virtual environment:
-```bash
-python -m venv .venv
-# Windows PowerShell:
-.venv\Scripts\Activate.ps1
-# macOS / Linux:
-source .venv/bin/activate
-
-```
-
-
-3. Install dependencies:
-```bash
-pip install -r requirements.txt
-
-```
-
-
-
-### Running the Application
-
-```bash
-python app.py
-
-```
-
-## Tech Stack
-
-* **Language:** Python
-* **Computer Vision:** OpenCV (`opencv-python`), NumPy
-* **GUI:** Tkinter
-* **Data Structures:** Custom Binary Search Tree (`IdBST`), Hash Map (`dict`), Python `dataclasses`
-
-```
-
----
-
-### Quick Commands to Update `requirements.txt`, `README.md`, and Push
-```powershell
-"opencv-python`nnumpy" | Set-Content -Path .\requirements.txt -Encoding UTF8
-git add README.md requirements.txt
-git commit -m "Add project README and requirements.txt"
-git push
-
-```
+The custom binary search tree is included as a learning feature for ordered IDs and traversal. Since IDs are added in increasing order, this simple tree can become unbalanced. A production application would use a balanced tree or a database index instead.

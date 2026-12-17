@@ -3,3 +3,6 @@
 __pycache__/
 *.py[cod]
 
+# Locally enrolled fingerprint records and generated previews
+data/records.json
+data/records/*.png
